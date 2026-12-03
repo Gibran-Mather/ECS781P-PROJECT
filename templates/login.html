@@ -20,52 +20,17 @@
 
   <h1>Log in</h1>
 
-  <form id="loginForm">
+  <form id="loginForm" method="POST" action="/">
     <label for="username">Username</label>
-    <input id="username" type="text" placeholder="Type your username" autocomplete="username">
+    <input id="username" name="username" type="text" placeholder="Type your username" autocomplete="username">
 
     <label for="password">Password</label>
-    <input id="password" type="password" placeholder="Type your password" autocomplete="current-password">
+    <input id="password" name="password" type="password" placeholder="Type your password" autocomplete="current-password">
 
     <button type="submit">Log in</button>
   </form>
 
-  <p id="status"></p>
-  <p class="link">No account yet? <a href="signup.html">Sign up</a></p>
-
-  <script>
-    document.getElementById('loginForm').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
-      const status = document.getElementById('status');
-
-      status.className = '';
-      if (!username || !password) {
-        status.className = 'error';
-        status.textContent = 'Enter your username and password.';
-        return;
-      }
-
-      status.textContent = 'Logging in...';
-
-      try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-
-        if (!response.ok) throw new Error('Login failed');
-
-        status.textContent = 'Logged in.';
-        window.location.href = '/movies';
-      } catch (error) {
-        status.className = 'error';
-        status.textContent = 'Wrong username or password. Try again.';
-      }
-    });
-  </script>
-
+  <p id="status" class="{{ 'error' if error else '' }}">{{ error or '' }}</p>
+  <p class="link">No account yet? <a href="/signup">Sign up</a></p>
 </body>
 </html>

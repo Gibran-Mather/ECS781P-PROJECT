@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, redirect
 
 app = Flask(__name__)
 
@@ -8,23 +8,38 @@ USERS = {
     "123": "123",
 }
 
-@app.route("/")
+@app.route("/", methods=["GET", "POST"])
 def login_page():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            return render_template("login.html", error="Enter your username and password.")
+
+        if USERS.get(username) == password:
+            return redirect("/movies")
+
+        return render_template("login.html", error="Wrong username or password. Try again.")
+
     return render_template("login.html")
 
-@app.route("/api/login", methods=["POST"])
-def login():
-    data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip()
-    password = data.get("password") or ""
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
 
-    if not username or not password:
-        return jsonify({"error": "Username and password are required"}), 400
+        if not username or not password:
+            return render_template("signup.html", error="Enter a username and password.")
 
-    if USERS.get(username) == password:
-        return jsonify({"message": "Logged in", "username": username}), 200
+        if username in USERS:
+            return render_template("signup.html", error="That username is already taken.")
 
-    return jsonify({"error": "Wrong username or password"}), 401
+        USERS[username] = password
+        return redirect("/movies")
+
+    return render_template("signup.html")
 
 @app.route("/movies")
 def movies_page():

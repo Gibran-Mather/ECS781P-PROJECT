@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: white; color: black; padding: 30px; max-width: 800px; margin: 0 auto; }
+    h1 { margin-top: 0; }
+    form { max-width: 320px; }
+    label { display: block; margin: 16px 0 6px; }
+    input { padding: 10px; font-size: 16px; width: 100%; box-sizing: border-box; }
+    button { padding: 10px 16px; font-size: 16px; cursor: pointer; margin-top: 20px; }
+    #status { margin-top: 16px; min-height: 1.2em; }
+    .error { color: #c00; }
+    .link { margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>Sign up</h1>
+
+  <form id="signupForm" method="POST" action="/signup">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" placeholder="Choose a username" autocomplete="username">
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" placeholder="Choose a password" autocomplete="new-password">
+
+    <button type="submit">Sign up</button>
+  </form>
+
+  <p id="status" class="{{ 'error' if error else '' }}">{{ error or '' }}</p>
+  <p class="link">Already have an account? <a href="/">Log in</a></p>
+
+</body>
+</html>
