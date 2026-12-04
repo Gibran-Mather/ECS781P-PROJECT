@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ show.name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <p><a href="/shows">Back to search</a></p>
+
+  <div class="top">
+    <div class="poster">
+      {% if show.image and show.image.medium %}
+        <img src="{{ show.image.medium }}" alt="Poster for {{ show.name }}">
+      {% else %}
+        <div class="noposter">No poster</div>
+      {% endif %}
+    </div>
+
+    <div>
+      <h1>{{ show.name }}</h1>
+      <p class="muted">
+        {% if year %}{{ year }}{% endif %}
+        {% if show.genres %} · {{ show.genres|join(', ') }}{% endif %}
+        {% if average %} · {{ average }} / 5 from {{ reviews|length }} review{% if reviews|length != 1 %}s{% endif %}{% endif %}
+      </p>
+      <p>{{ summary or 'No description available.' }}</p>
+    </div>
+  </div>
+
+  <h2>Reviews</h2>
+
+  {% if username %}
+    <form class="review-form" method="POST" action="/show/{{ show.id }}/review">
+      <div class="stars">
+        {% for i in [1, 2, 3, 4, 5] %}
+          <label><input type="radio" name="rating" value="{{ i }}" required> {{ '★' * i }}</label>
+        {% endfor %}
+      </div>
+      <textarea name="text" maxlength="1000" placeholder="Write your review" required></textarea>
+      <button type="submit">Post review</button>
+    </form>
+  {% else %}
+    <p class="muted"><a href="/">Log in</a> to rate and write a review.</p>
+  {% endif %}
+
+  <p class="error">{{ error or '' }}</p>
+
+  {% for review in reviews %}
+    <div class="review">
+      <p><b>{{ review.user }}</b> · {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</p>
+      <p>{{ review.text }}</p>
+    </div>
+  {% else %}
+    <p class="muted">No reviews yet.</p>
+  {% endfor %}
+
+</body>
+</html>

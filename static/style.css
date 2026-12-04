@@ -1,0 +1,164 @@
+/* One style sheet for every page. */
+
+body {
+  font-family: Arial, sans-serif;
+  background: white;
+  color: black;
+  padding: 30px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+a {
+  color: black;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+h2 {
+  margin-top: 30px;
+}
+
+.muted {
+  color: #888;
+}
+
+.error {
+  color: #c00;
+}
+
+/* Buttons and text boxes */
+
+input {
+  padding: 10px;
+  font-size: 16px;
+}
+
+button {
+  padding: 10px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Search page */
+
+#query {
+  width: 70%;
+}
+
+#user {
+  margin-top: 20px;
+}
+
+#results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.show {
+  width: 150px;
+}
+
+.show a {
+  color: black;
+  text-decoration: none;
+}
+
+.show img {
+  width: 100%;
+}
+
+.noposter {
+  width: 100%;
+  height: 225px;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+}
+
+/* Show page */
+
+.top {
+  display: flex;
+  gap: 20px;
+}
+
+.poster {
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.poster img {
+  width: 100%;
+}
+
+/* Login and sign up pages */
+
+form {
+  max-width: 320px;
+}
+
+label {
+  display: block;
+  margin: 16px 0 6px;
+}
+
+form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+form input[type="radio"] {
+  width: auto;
+}
+
+form button {
+  margin-top: 20px;
+}
+
+#status {
+  margin-top: 16px;
+  min-height: 1.2em;
+}
+
+.link {
+  margin-top: 20px;
+}
+
+/* Review form on the show page */
+
+.review-form {
+  max-width: 420px;
+  margin-top: 10px;
+}
+
+.review-form button {
+  margin-top: 12px;
+}
+
+textarea {
+  width: 100%;
+  height: 100px;
+  padding: 10px;
+  font-size: 16px;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+.stars label {
+  display: inline-block;
+  margin-right: 14px;
+  cursor: pointer;
+}
+
+.review {
+  border-top: 1px solid #ddd;
+  padding-top: 12px;
+  margin-top: 12px;
+}
