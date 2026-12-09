@@ -52,6 +52,26 @@
     <div class="review">
       <p><b>{{ review.user }}</b> · {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</p>
       <p>{{ review.text }}</p>
+
+      {% if review.user == username %}
+        <details>
+          <summary>Edit or delete this review</summary>
+
+          <form class="review-form" method="POST" action="/show/{{ show.id }}/review/{{ review.id }}/update">
+            <div class="stars">
+              {% for i in [1, 2, 3, 4, 5] %}
+                <label><input type="radio" name="rating" value="{{ i }}" {% if review.rating == i %}checked{% endif %} required> {{ '★' * i }}</label>
+              {% endfor %}
+            </div>
+            <textarea name="text" maxlength="1000" required>{{ review.text }}</textarea>
+            <button type="submit">Save changes</button>
+          </form>
+
+          <form method="POST" action="/show/{{ show.id }}/review/{{ review.id }}/delete">
+            <button type="submit">Delete review</button>
+          </form>
+        </details>
+      {% endif %}
     </div>
   {% else %}
     <p class="muted">No reviews yet.</p>

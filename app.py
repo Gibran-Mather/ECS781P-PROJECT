@@ -2,18 +2,36 @@ import json
 import urllib.request
 
 from flask import Flask, render_template, request, redirect, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import db
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-key"
 
+def hash_password(password):
+    return generate_password_hash(password)
 
-# TEST USERNAME P/W
-USERS = {
-    "123": "123",
-}
+def password_ok(stored, password):
+    if not stored:
+        return False
+    if stored.startswith("scrypt:") or stored.startswith("pbkdf2:"):
+        return check_password_hash(stored, password)
+    return stored == password
 
 
-REVIEWS = {}
+def current_user():
+    return session.get("username")
+
+
+def review_view(doc):
+    return {
+        "id": doc["id"],
+        "user": doc.get("username", ""),
+        "rating": int(doc.get("rating", 0)),
+        "text": doc.get("text", ""),
+    }
+
 
 def get_show(show_id):
     url = "https://api.tvmaze.com/shows/%d" % show_id
@@ -38,6 +56,8 @@ def plain_summary(show):
     return text.strip()
 
 
+# --- Login / signup / logout ----------------------------------------------
+
 @app.route("/", methods=["GET", "POST"])
 def login_page():
     if request.method == "POST":
@@ -47,7 +67,11 @@ def login_page():
         if not username or not password:
             return render_template("login.html", error="Enter your username and password.")
 
-        if USERS.get(username) == password:
+        account = db.get_user(username)
+        if account and password_ok(account.get("password", ""), password):
+            # Move an old plain-text password to a hash.
+            if not account.get("password", "").startswith(("scrypt:", "pbkdf2:")):
+                db.add_user(username, hash_password(password))
             session["username"] = username
             return redirect("/shows")
 
@@ -65,10 +89,12 @@ def signup():
         if not username or not password:
             return render_template("signup.html", error="Enter a username and password.")
 
-        if username in USERS:
+        if db.get_user(username):
             return render_template("signup.html", error="That username is already taken.")
 
-        USERS[username] = password
+        if not db.add_user(username, hash_password(password)):
+            return render_template("signup.html", error="Could not create the account. Try again.")
+
         session["username"] = username
         return redirect("/shows")
 
@@ -78,6 +104,7 @@ def signup():
 @app.route("/logout")
 def logout():
     session.pop("username", None)
+    session.clear()
     return redirect("/")
 
 
@@ -86,12 +113,12 @@ def shows_page():
     return render_template("index.html", username=session.get("username"))
 
 
-def render_show_page(show_id):
+def render_show_page(show_id, error=None):
     show = get_show(show_id)
     if show is None:
         return "Show not found. <a href='/shows'>Back to search</a>", 404
 
-    reviews = REVIEWS.get(show_id, [])
+    reviews = [review_view(doc) for doc in db.get_reviews(show_id)]
     average = None
     if reviews:
         average = round(sum(review["rating"] for review in reviews) / len(reviews), 1)
@@ -105,30 +132,77 @@ def render_show_page(show_id):
         summary=plain_summary(show),
         reviews=reviews,
         average=average,
-        username=session.get("username"),
+        username=current_user(),
+        error=error,
     )
 
 
 @app.route("/show/<int:show_id>")
 def show_page(show_id):
-    return render_show_page(show_id)
+    return render_show_page(show_id, error=request.args.get("error"))
+
+def read_rating_and_text():
+    rating = request.form.get("rating", "").strip()
+    text = request.form.get("text", "").strip()
+    if not rating.isdigit() or not 1 <= int(rating) <= 5 or not text:
+        return None, None
+    return int(rating), text
 
 
 @app.route("/show/<int:show_id>/review", methods=["POST"])
 def add_review(show_id):
-    username = session.get("username")
+    username = current_user()
     if not username:
         return redirect("/")
 
-    rating = request.form.get("rating", "")
-    text = request.form.get("text", "").strip()
+    rating, text = read_rating_and_text()
+    if rating is None:
+        return redirect("/show/%d" % show_id)
 
-    if rating.isdigit() and 1 <= int(rating) <= 5 and text:
-        REVIEWS.setdefault(show_id, []).append({
-            "user": username,
-            "rating": int(rating),
-            "text": text,
-        })
+    # One review per user per show. A second post updates it.
+    mine = [doc for doc in db.get_reviews(show_id) if doc.get("username") == username]
+    if mine:
+        db.update_review(mine[0]["id"], username, rating, text)
+    else:
+        db.add_review(show_id, username, rating, text)
+
+    return redirect("/show/%d" % show_id)
+
+
+@app.route("/show/<int:show_id>/review/<review_id>/update", methods=["POST"])
+def update_review(show_id, review_id):
+    username = current_user()
+    if not username:
+        return redirect("/")
+
+    rating, text = read_rating_and_text()
+    if rating is None:
+        return redirect("/show/%d?error=Choose+a+rating+and+write+a+review." % show_id)
+
+    result = db.update_review(review_id, username, rating, text)
+    if result == "forbidden":
+        return redirect("/show/%d?error=You+can+only+change+your+own+review." % show_id)
+    if result == "not_found":
+        return redirect("/show/%d?error=That+review+does+not+exist." % show_id)
+    if result != "ok":
+        return redirect("/show/%d?error=Could+not+save+the+review.+Try+again." % show_id)
+
+    return redirect("/show/%d" % show_id)
+
+
+@app.route("/show/<int:show_id>/review/<review_id>/delete", methods=["POST"])
+def delete_review(show_id, review_id):
+    username = current_user()
+    if not username:
+        return redirect("/")
+
+    result = db.delete_review(review_id, username)
+    if result == "forbidden":
+        return redirect("/show/%d?error=You+can+only+delete+your+own+review." % show_id)
+    if result == "not_found":
+        return redirect("/show/%d?error=That+review+does+not+exist." % show_id)
+    if result != "ok":
+        return redirect("/show/%d?error=Could+not+delete+the+review.+Try+again." % show_id)
 
     return redirect("/show/%d" % show_id)
 
