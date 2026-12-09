@@ -32,12 +32,19 @@ def add_review(show_id, username, rating, text):
    })[1]
    return ref.id
 
-def delete_review(review_id):
-    ref = db.collection(REVIEWS).document(review_id)
-    if not ref.get().exists:
-        return False
-    ref.delete()
-    return True
+
+def delete_review(review_id, username):
+    try:
+        ref = db.collection(REVIEWS).document(review_id)
+        snapshot = ref.get()
+        if not snapshot.exists:
+            return "not_found"
+        if snapshot.to_dict().get("username") != username:
+            return "forbidden"
+        ref.delete()
+        return "ok"
+    except Exception:
+        return "error"
 
 # TODO: get all reviews for a show
 
