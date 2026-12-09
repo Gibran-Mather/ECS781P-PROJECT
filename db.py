@@ -15,7 +15,7 @@ def get_user(username):
 
 def add_user(username, password):
   try:
-    db.collection(USERS).document(username).set({
+    db.collection(USERS).document(username).create({
         "username": username,
         "password": password,
     })
@@ -56,13 +56,13 @@ def get_reviews(show_id):
   return reviews
     
 
-def get_review(show_id):
+def get_review(review_id):
   doc = db.collection(REVIEWS).document(review_id).get()
-      if not doc.exists:
+  if not doc.exists:
         return None
-    review = doc.to_dict()
-    review["id"] = doc.id
-    return review
+  review = doc.to_dict()
+  review["id"] = doc.id
+  return review
 
 
 def update_review(review_id, username, rating, text):
