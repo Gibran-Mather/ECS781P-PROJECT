@@ -1,9 +1,0 @@
-# Files not to be pushed to Git
-__pycache__/
-*.py[cod]
-*.egg-info/
-venv/
-.venv/
-env/
-.env
-
