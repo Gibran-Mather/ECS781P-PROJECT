@@ -8,6 +8,7 @@
 * Mukhtaar Aden Ismail - ec261116
 * Mohamed Abdi Moalin Abdullahi - ec26943
 * Muhammad Waleed Masood - ec261090
+* Muhammad Faizan Tariq - ec261100 
 (ADD OTHERS TOO)
 
 ## Project Overview
@@ -72,3 +73,4 @@ To run this project locally, you will need:
 
 ## Video Presentation
 The video demonstration can be found at the following link:
+
