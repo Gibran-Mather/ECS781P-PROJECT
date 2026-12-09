@@ -1,7 +1,7 @@
 from google.cloud import firestore
 from google.api_core.exceptions import Conflict, NotFound
 
-db = firestore.Client() #connect to  firestore databasee in our cloud
+db = firestore.Client() #connect to  firestore database in our cloud
 
 
 USERS = "users"
@@ -32,3 +32,10 @@ def add_review(show_id, username, rating, text):
    })[1]
    return reference.id
 
+# TODO: get all reviews for a show
+
+# TODO: get one review by ID
+
+# TODO: update a reviwew
+
+# TODO: delete a review
