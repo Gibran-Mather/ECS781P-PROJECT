@@ -47,7 +47,39 @@ def delete_review(review_id, username):
         return "error"
 
 # TODO: get all reviews for a show
+def get_reviews(show_id):
+  docs = db.collection(REVIEWS).where("show_id", "==", show_id).stream()
+  reviews = []
+  for doc in docs:
+    review = doc.to_dict()
+    review ["id"] = doc.id
+    reviews.append(review)
+  return reviews
+    
 
 # TODO: get one review by ID
+def get_REVIEW(show_id):
+  doc = db.collection(REVIEWS).document(review_id).get()
+      if not doc.exists:
+        return None
+    review = doc.to_dict()
+    review["id"] = doc.id
+    return review
 
-# TODO: update a reviwew
+
+# TODO: update a review
+def update_review(review_id, username, rating, text):
+    try:
+        ref = db.collection(REVIEWS).document(review_id)
+        snapshot = ref.get()
+        if not snapshot.exists:
+            return "not_found"
+        if snapshot.to_dict().get("username") != username:
+            return "forbidden"
+        ref.update({
+            "rating": rating,
+            "text": text,
+        })
+        return "ok"
+    except Exception:
+        return "error"
