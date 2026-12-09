@@ -24,18 +24,23 @@ def add_user(username, password):
     return False
 
 def add_review(show_id, username, rating, text):
-   reference = db.collection(REVIEWS).add({
+   ref = db.collection(REVIEWS).add({
       "show_id": show_id,
       "username": username,
       "rating": rating,
       "text": text,
    })[1]
-   return reference.id
+   return ref.id
+
+def delete_review(review_id):
+    ref = db.collection(REVIEWS).document(review_id)
+    if not ref.get().exists:
+        return False
+    ref.delete()
+    return True
 
 # TODO: get all reviews for a show
 
 # TODO: get one review by ID
 
 # TODO: update a reviwew
-
-# TODO: delete a review
