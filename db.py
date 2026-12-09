@@ -23,3 +23,12 @@ def add_user(username, password):
   except Conflict:
     return False
 
+def add_review(show_id, username, rating, text):
+   reference = db.collection(REVIEWS).add({
+      "show_id": show_id,
+      "username": username,
+      "rating": rating,
+      "text": text,
+   })[1]
+   return reference.id
+
