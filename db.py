@@ -46,7 +46,6 @@ def delete_review(review_id, username):
     except Exception:
         return "error"
 
-# TODO: get all reviews for a show
 def get_reviews(show_id):
   docs = db.collection(REVIEWS).where("show_id", "==", show_id).stream()
   reviews = []
@@ -57,8 +56,7 @@ def get_reviews(show_id):
   return reviews
     
 
-# TODO: get one review by ID
-def get_REVIEW(show_id):
+def get_review(show_id):
   doc = db.collection(REVIEWS).document(review_id).get()
       if not doc.exists:
         return None
@@ -67,7 +65,6 @@ def get_REVIEW(show_id):
     return review
 
 
-# TODO: update a review
 def update_review(review_id, username, rating, text):
     try:
         ref = db.collection(REVIEWS).document(review_id)
