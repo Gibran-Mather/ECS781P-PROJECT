@@ -1,0 +1,27 @@
+# Ingress resource for the TV review app.
+# Routes HTTPS traffic to the web service.
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tv-review-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - tv-review.local
+      secretName: tv-review-tls
+  rules:
+    - host: tv-review.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tv-review-service
+                port:
+                  number: 80
