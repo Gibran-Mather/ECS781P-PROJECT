@@ -53,7 +53,7 @@ spec:
         - name: controller
           image: registry.k8s.io/ingress-nginx/controller:v1.9.4
           args:
-            - /controller
+            - /nginx-ingress-controller
             - --watch-namespace=default
             - --ingress-class=nginx
             - --publish-service=ingress-nginx/ingress-nginx-controller
