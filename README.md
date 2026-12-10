@@ -23,10 +23,10 @@ This application is a television programme review platform. It allows users to s
 
 ## Advanced Features (Part 2)
 * **Task 2: Security and Access Management:** 
-  * **Secure Traffic:** The application is configured to be served securely over HTTPS.
+  * **Secure Traffic:** The application is configured to be served securely over HTTPS via an Nginx reverse proxy with a self-signed certificate.
   * **Password Security:** User passwords are never stored in plain text. They are hashed using a cryptographic library before being saved to the database.
   * **Access Management:** The app uses Flask session tokens to manage user logins. Private features (like writing or editing reviews) are restricted to authenticated users.
-  * **Database Protection:** The application checks ownership before allowing updates or deletions. Users can only edit or delete their own reviews; attempts to modify another user's review are blocked and return an error.
+  * **Database Role Policies:** A dedicated service account (`tv-review-app`) is used with the **Cloud Datastore User** role, granting only the minimum permissions needed to read and write Firestore data. This follows the principle of least privilege and isolates the database from other cloud resources.
 
 ## Technology Stack
 * **Backend:** Python, Flask, Gunicorn
@@ -108,7 +108,38 @@ git clone https://github.qmul.ac.uk/ec261116/ECS781P-PROJECT.git
 cd ECS781P-PROJECT
 ```
 
-### 4. Create the environment file
+### 4. Set up the service account with role-based access
+
+The app uses a dedicated service account with limited permissions instead of the VM's default one. This follows the principle of least privilege.
+
+**Create the service account:**
+
+1. Go to [IAM & Admin > Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) in the GCP Console
+2. Click **+ CREATE SERVICE ACCOUNT**
+3. Name it `tv-review-app`
+4. Click **CREATE** (skip optional grants)
+
+**Grant the minimum required role:**
+
+1. Click on the `tv-review-app` service account
+2. Go to the **PRINCIPAL ACCESS** tab
+3. Click **+ GRANT ACCESS**
+4. Set role to **Cloud Datastore User** (allows read/write to Firestore only)
+5. Click **SAVE**
+
+**Attach the service account to the VM:**
+
+1. Go to **Compute Engine > VM instances**
+2. Click on your instance name
+3. Click **EDIT** at the top
+4. Scroll to **Service accounts**
+5. Select `tv-review-app` instead of the default
+6. Set access to **Allow access to all Cloud APIs**
+7. Click **SAVE**
+
+The VM will need to be restarted for the change to take effect.
+
+### 5. Create the environment file
 
 Create a `.env` file in the project root with your Firestore project ID:
 
@@ -116,9 +147,9 @@ Create a `.env` file in the project root with your Firestore project ID:
 GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 ```
 
-The app uses the VM's default service account for Firestore authentication via the GCP metadata server. No service account JSON key file is needed. Make sure your VM's service account has the **Cloud Datastore User** role (or equivalent Firestore access).
+The app authenticates via the `tv-review-app` service account attached to the VM. No service account JSON key file is needed.
 
-### 5. Generate SSL certificates
+### 6. Generate SSL certificates
 
 Run the certificate generation script to create a self-signed certificate for HTTPS:
 
@@ -127,7 +158,7 @@ chmod +x nginx/ssl/generate-certs.sh
 ./nginx/ssl/generate-certs.sh
 ```
 
-### 6. Build and start the containers
+### 7. Build and start the containers
 
 ```bash
 docker compose up -d --build
@@ -139,7 +170,7 @@ This starts two containers:
 
 Both containers use host networking so the web container can reach the GCP metadata server for Firestore credentials.
 
-### 7. Open firewall rules
+### 8. Open firewall rules
 
 Make sure ports 80 and 443 are open on your GCP VM:
 
@@ -151,7 +182,7 @@ gcloud compute firewall-rules create allow-http-https \
     --target-tags=http-server
 ```
 
-### 8. Access the application
+### 9. Access the application
 
 Open your browser and navigate to:
 
