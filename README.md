@@ -10,7 +10,6 @@
 * Muhammad Waleed Masood - ec261090
 * Muhammad Faizan Tariq - ec261100 
 * Gibran Anwar Mather - ec261056
-(ADD OTHERS TOO)
 
 ## Project Overview
 This application is a television programme review platform. It allows users to search for TV shows, view their details, and leave ratings and reviews. The app uses the public TVMaze API to fetch live show data and summaries. Users can create accounts, log in, and manage their reviews using a cloud-hosted Firestore database. 
@@ -224,4 +223,5 @@ docker compose up -d --build
 
 ## Video Presentation
 The video demonstration can be found at the following link:
+
 
