@@ -297,15 +297,55 @@ Watch the pods scale up:
 kubectl get pods --watch
 ```
 
-### 8. Access the application
+### 8. Set up HTTPS with Nginx Ingress
 
-Get the external IP from the service:
+Install the Nginx Ingress Controller:
 
 ```bash
-kubectl get service tv-review-service
+kubectl apply -f k8s/ingress-controller.yaml
 ```
 
-Open your browser and navigate to `http://<EXTERNAL_IP>`.
+Wait for the ingress controller to be ready:
+
+```bash
+kubectl get pods -n ingress-nginx
+```
+
+Generate the TLS secret from the self-signed certificate:
+
+```bash
+chmod +x k8s/create-tls-secret.sh
+./k8s/create-tls-secret.sh
+```
+
+Apply the ingress resource:
+
+```bash
+kubectl apply -f k8s/ingress.yaml
+```
+
+### 9. Access the application
+
+Get the external IP from the ingress:
+
+```bash
+kubectl get service -n ingress-nginx
+```
+
+Add the ingress IP to your `/etc/hosts` file (or use the IP directly):
+
+```bash
+# On your local machine, add this to /etc/hosts:
+<INGRESS_IP> tv-review.local
+```
+
+Open your browser and navigate to:
+
+```
+https://tv-review.local
+```
+
+Since the certificate is self-signed, your browser will show a security warning. Click "Advanced" and proceed to the site.
 
 ### Useful Kubernetes commands
 
@@ -322,6 +362,8 @@ kubectl scale deployment tv-review-web --replicas=4
 # Delete everything
 kubectl delete -f k8s/deployment.yaml
 kubectl delete -f k8s/hpa.yaml
+kubectl delete -f k8s/ingress.yaml
+kubectl delete -f k8s/ingress-controller.yaml
 ```
 
 ## Application Routes
