@@ -64,21 +64,50 @@ To run this project locally, you will need:
 
 ### 1. Install Docker and Docker Compose
 
+The default Ubuntu packages do not include the Docker Compose plugin, so add Docker's official repository first:
+
 ```bash
+# Install prerequisites
 sudo apt update
-sudo apt install -y docker.io docker-compose
-sudo systemctl enable docker
+sudo apt install -y ca-certificates curl
+
+# Add Docker's official GPG key
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the Docker repository
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+# Install Docker Engine and the Compose plugin
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Start and enable the Docker daemon
 sudo systemctl start docker
+sudo systemctl enable docker
 ```
 
-### 2. Clone the repository
+### 2. Add your user to the docker group
+
+This avoids needing `sudo` for every Docker command:
+
+```bash
+sudo usermod -aG docker $USER
+newgrp docker
+```
+
+### 3. Clone the repository
 
 ```bash
 git clone https://github.qmul.ac.uk/ec261116/ECS781P-PROJECT.git
 cd ECS781P-PROJECT
 ```
 
-### 3. Create the environment file
+### 4. Create the environment file
 
 Create a `.env` file in the project root with your Firestore project ID:
 
@@ -88,7 +117,7 @@ GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 
 The app uses the VM's default service account for Firestore authentication via the GCP metadata server. No service account JSON key file is needed. Make sure your VM's service account has the **Cloud Datastore User** role (or equivalent Firestore access).
 
-### 4. Generate SSL certificates
+### 5. Generate SSL certificates
 
 Run the certificate generation script to create a self-signed certificate for HTTPS:
 
@@ -97,17 +126,19 @@ chmod +x nginx/ssl/generate-certs.sh
 ./nginx/ssl/generate-certs.sh
 ```
 
-### 5. Build and start the containers
+### 6. Build and start the containers
 
 ```bash
 docker compose up -d --build
 ```
 
 This starts two containers:
-* **web**: The Flask app served by Gunicorn on port 5000 (internal)
+* **web**: The Flask app served by Gunicorn on port 5000
 * **proxy**: Nginx reverse proxy handling HTTPS on ports 80 and 443
 
-### 6. Open firewall rules
+Both containers use host networking so the web container can reach the GCP metadata server for Firestore credentials.
+
+### 7. Open firewall rules
 
 Make sure ports 80 and 443 are open on your GCP VM:
 
@@ -119,7 +150,7 @@ gcloud compute firewall-rules create allow-http-https \
     --target-tags=http-server
 ```
 
-### 7. Access the application
+### 8. Access the application
 
 Open your browser and navigate to:
 
