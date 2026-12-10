@@ -9,6 +9,7 @@
 * Mohamed Abdi Moalin Abdullahi - ec26943
 * Muhammad Waleed Masood - ec261090
 * Muhammad Faizan Tariq - ec261100 
+* Gibran Anwar Mather - ec261056
 (ADD OTHERS TOO)
 
 ## Project Overview
