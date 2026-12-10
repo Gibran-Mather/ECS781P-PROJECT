@@ -1,5 +1,7 @@
 # Docker Compose for the ECS781P TV review app.
 # Runs two services: the Flask app (Gunicorn) and an Nginx HTTPS proxy.
+# Both use host networking so the web container can reach the GCP
+# metadata server for default service account credentials.
 
 services:
   web:
@@ -8,26 +10,15 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    volumes:
-      - ./service-account.json:/app/service-account.json:ro
-    networks:
-      - app-network
+    network_mode: host
 
   proxy:
     image: nginx:alpine
     container_name: tv-review-proxy
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+    network_mode: host
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/ssl:/etc/nginx/ssl:ro
     depends_on:
       - web
-    networks:
-      - app-network
-
-networks:
-  app-network:
-    driver: bridge

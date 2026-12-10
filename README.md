@@ -78,20 +78,17 @@ git clone https://github.qmul.ac.uk/ec261116/ECS781P-PROJECT.git
 cd ECS781P-PROJECT
 ```
 
-### 3. Set up Firestore credentials
-
-Place your Google Cloud service account JSON key file in the project root as `service-account.json`. This file is gitignored and will not be committed.
-
-### 4. Create the environment file
+### 3. Create the environment file
 
 Create a `.env` file in the project root with your Firestore project ID:
 
 ```
-GOOGLE_APPLICATION_CREDENTIALS=/app/service-account.json
 GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 ```
 
-### 5. Generate SSL certificates
+The app uses the VM's default service account for Firestore authentication via the GCP metadata server. No service account JSON key file is needed. Make sure your VM's service account has the **Cloud Datastore User** role (or equivalent Firestore access).
+
+### 4. Generate SSL certificates
 
 Run the certificate generation script to create a self-signed certificate for HTTPS:
 
@@ -100,7 +97,7 @@ chmod +x nginx/ssl/generate-certs.sh
 ./nginx/ssl/generate-certs.sh
 ```
 
-### 6. Build and start the containers
+### 5. Build and start the containers
 
 ```bash
 docker compose up -d --build
@@ -110,7 +107,7 @@ This starts two containers:
 * **web**: The Flask app served by Gunicorn on port 5000 (internal)
 * **proxy**: Nginx reverse proxy handling HTTPS on ports 80 and 443
 
-### 7. Open firewall rules
+### 6. Open firewall rules
 
 Make sure ports 80 and 443 are open on your GCP VM:
 
@@ -122,7 +119,7 @@ gcloud compute firewall-rules create allow-http-https \
     --target-tags=http-server
 ```
 
-### 8. Access the application
+### 7. Access the application
 
 Open your browser and navigate to:
 

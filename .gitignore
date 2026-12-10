@@ -10,6 +10,3 @@ env/
 # SSL certificates (generated locally, not committed)
 nginx/ssl/cert.pem
 nginx/ssl/key.pem
-
-# Service account key for Firestore
-service-account.json
