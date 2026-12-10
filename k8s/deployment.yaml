@@ -17,11 +17,12 @@ spec:
       labels:
         app: tv-review
     spec:
+      serviceAccountName: tv-review-sa
       imagePullSecrets:
         - name: regcred
       containers:
         - name: web
-          image: europe-west2-docker.pkg.dev/project-6e5aacb5-90f8-4ce2-9ed/tv-review/tv-review:v1
+          image: europe-west2-docker.pkg.dev/project-6e5aacb5-90f8-4ce2-9ed/tv-review/tv-review:v3
           ports:
             - containerPort: 8080
           env:

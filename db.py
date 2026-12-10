@@ -1,4 +1,8 @@
 from google.cloud import firestore
+from google.oauth2 import service_account
+import google.auth
+import google.auth.transport
+import os
 
 USERS = "users"
 REVIEWS = "reviews"
@@ -9,7 +13,14 @@ _client = None
 def get_db():
     global _client
     if _client is None:
-        _client = firestore.Client()
+        # Use workload identity with the correct scopes for Firestore
+        try:
+            credentials, project = google.auth.default(
+                scopes=["https://www.googleapis.com/auth/datastore"]
+            )
+            _client = firestore.Client(credentials=credentials, project=project)
+        except Exception:
+            _client = firestore.Client()
     return _client
 
 
