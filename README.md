@@ -22,6 +22,10 @@ This application is a television programme review platform. It allows users to s
 4. **Documentation:** This README file and code comments explain the project structure, features, and how to run it.
 
 ## Advanced Features (Part 2)
+* **Task 1: Load Balancing and Autoscaling:**
+  * **Kubernetes Deployment:** The app is deployed on Google Kubernetes Engine (GKE) with a Deployment and LoadBalancer Service.
+  * **Horizontal Pod Autoscaler:** An HPA automatically scales the app between 2 and 6 pods based on CPU usage (target: 70%).
+  * **Load Testing:** The scaling behaviour can be demonstrated using Apache Bench to generate traffic and observe new pods spinning up.
 * **Task 2: Security and Access Management:** 
   * **Secure Traffic:** The application is configured to be served securely over HTTPS via an Nginx reverse proxy with a self-signed certificate.
   * **Password Security:** User passwords are never stored in plain text. They are hashed using a cryptographic library before being saved to the database.
@@ -206,6 +210,119 @@ docker compose down
 
 # Rebuild after code changes
 docker compose up -d --build
+```
+
+## Kubernetes Deployment (GKE)
+
+The app can also be deployed on Google Kubernetes Engine for load balancing and autoscaling.
+
+### 1. Create a GKE cluster
+
+```bash
+gcloud container clusters create tv-review-cluster \
+    --zone=europe-west2-a \
+    --num-nodes=2 \
+    --machine-type=e2-medium
+```
+
+### 2. Configure kubectl
+
+```bash
+gcloud container clusters get-credentials tv-review-cluster --zone=europe-west2-a
+```
+
+### 3. Build and push the Docker image
+
+Build the image and push it to Google Container Registry:
+
+```bash
+# Build the image
+docker build -t gcr.io/YOUR_PROJECT_ID/tv-review-web:latest .
+
+# Push to GCR
+docker push gcr.io/YOUR_PROJECT_ID/tv-review-web:latest
+```
+
+Replace `YOUR_PROJECT_ID` with your actual GCP project ID in `k8s/deployment.yaml` before applying.
+
+### 4. Deploy to Kubernetes
+
+Apply the deployment and service manifests:
+
+```bash
+kubectl apply -f k8s/deployment.yaml
+```
+
+This creates:
+* A **Deployment** with 2 replicas of the Flask app
+* A **LoadBalancer Service** that exposes the app on port 80
+
+### 5. Enable autoscaling
+
+Apply the Horizontal Pod Autoscaler:
+
+```bash
+kubectl apply -f k8s/hpa.yaml
+```
+
+This scales the app between 2 and 6 pods based on CPU usage (target: 70%).
+
+### 6. Verify the deployment
+
+```bash
+# Check pod status
+kubectl get pods
+
+# Check the service and external IP
+kubectl get service tv-review-service
+
+# Watch autoscaling in action
+kubectl get hpa --watch
+```
+
+### 7. Test autoscaling with load
+
+Run a load test to trigger scaling:
+
+```bash
+# Install Apache Bench if not already installed
+sudo apt install -y apache2-utils
+
+# Send 1000 requests with 50 concurrent connections
+ab -n 1000 -c 50 http://<EXTERNAL_IP>/shows
+```
+
+Watch the pods scale up:
+
+```bash
+kubectl get pods --watch
+```
+
+### 8. Access the application
+
+Get the external IP from the service:
+
+```bash
+kubectl get service tv-review-service
+```
+
+Open your browser and navigate to `http://<EXTERNAL_IP>`.
+
+### Useful Kubernetes commands
+
+```bash
+# View all resources
+kubectl get all
+
+# View pod logs
+kubectl logs -l app=tv-review --tail=50
+
+# Scale manually
+kubectl scale deployment tv-review-web --replicas=4
+
+# Delete everything
+kubectl delete -f k8s/deployment.yaml
+kubectl delete -f k8s/hpa.yaml
 ```
 
 ## Application Routes
