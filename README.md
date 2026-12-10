@@ -346,7 +346,19 @@ kubectl get hpa --watch
 
 ### 10. Test autoscaling with load
 
-Run a load test to trigger scaling:
+Use the autoscale test script to generate sustained load and watch the HPA add pods:
+
+```bash
+chmod +x k8s/autoscale-test.sh
+./k8s/autoscale-test.sh [seconds] [concurrency]
+
+# Example: 3 minutes of load with 50 concurrent connections
+./k8s/autoscale-test.sh 180 50
+```
+
+The script sends continuous traffic to the service load balancer, prints the HPA status every 15 seconds, and reports whether the pod count increased. It exits with a failure code if no scale-up is seen.
+
+Alternatively, use Apache Bench for a shorter burst:
 
 ```bash
 # Install Apache Bench if not already installed
@@ -362,7 +374,22 @@ Watch the pods scale up:
 kubectl get pods --watch
 ```
 
-### 11. Set up HTTPS with Nginx Ingress
+### 11. Run the smoke test
+
+The smoke test verifies the whole deployment end to end:
+
+```bash
+chmod +x k8s/smoke-test.sh
+./k8s/smoke-test.sh
+```
+
+It checks:
+* App pods are ready and the service has endpoints
+* HTTP traffic returns 200 and is balanced across all pods
+* Firestore reads work (Workload Identity)
+* HTTPS works through the ingress controller with the self-signed certificate
+
+### 12. Set up HTTPS with Nginx Ingress
 
 Install the Nginx Ingress Controller:
 
@@ -389,7 +416,7 @@ Apply the ingress resource:
 kubectl apply -f k8s/ingress.yaml
 ```
 
-### 12. Access the application
+### 13. Access the application
 
 Get the external IP from the ingress:
 
