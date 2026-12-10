@@ -24,7 +24,7 @@ spec:
         - name: web
           image: europe-west2-docker.pkg.dev/project-6e5aacb5-90f8-4ce2-9ed/tv-review/tv-review:v3
           ports:
-            - containerPort: 8080
+            - containerPort: 5000
           env:
             - name: GOOGLE_CLOUD_PROJECT
               value: "project-6e5aacb5-90f8-4ce2-9ed"
@@ -38,13 +38,13 @@ spec:
           livenessProbe:
             httpGet:
               path: /shows
-              port: 8080
+              port: 5000
             initialDelaySeconds: 10
             periodSeconds: 30
           readinessProbe:
             httpGet:
               path: /shows
-              port: 8080
+              port: 5000
             initialDelaySeconds: 5
             periodSeconds: 10
 ---
@@ -61,4 +61,4 @@ spec:
   ports:
     - protocol: TCP
       port: 80
-      targetPort: 8080
+      targetPort: 5000

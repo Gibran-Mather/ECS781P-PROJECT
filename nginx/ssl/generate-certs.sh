@@ -20,7 +20,8 @@ openssl req -x509 -newkey rsa:2048 -nodes \
     -keyout "$KEY_FILE" \
     -out "$CERT_FILE" \
     -days 365 \
-    -subj "/CN=localhost/O=ECS781P Project/C=GB"
+    -subj "/CN=tv-review.local/O=ECS781P Project/C=GB" \
+    -addext "subjectAltName=DNS:tv-review.local,DNS:localhost"
 
 echo "Done. Certificates created:"
 echo "  $CERT_FILE"
