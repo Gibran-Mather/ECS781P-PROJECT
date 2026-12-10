@@ -217,8 +217,10 @@ The app can also be deployed on Google Kubernetes Engine for load balancing and 
 
 ### 1. Create a GKE cluster
 
+Create a zonal cluster in the GCP Console or via CLI:
+
 ```bash
-gcloud container clusters create tv-review-cluster \
+gcloud container clusters create tv-review \
     --zone=europe-west2-a \
     --num-nodes=2 \
     --machine-type=e2-medium
@@ -227,24 +229,87 @@ gcloud container clusters create tv-review-cluster \
 ### 2. Configure kubectl
 
 ```bash
-gcloud container clusters get-credentials tv-review-cluster --zone=europe-west2-a
+gcloud container clusters get-credentials tv-review --zone=europe-west2-a
 ```
 
-### 3. Build and push the Docker image
+### 3. Enable Workload Identity
 
-Build the image and push it to Google Container Registry:
+Workload Identity allows pods to use a GCP service account without needing a JSON key file.
 
 ```bash
-# Build the image
-docker build -t gcr.io/YOUR_PROJECT_ID/tv-review-web:latest .
+# Enable workload identity on the cluster
+gcloud container clusters update tv-review \
+    --zone=europe-west2-a \
+    --workload-pool=YOUR_PROJECT_ID.svc.id.goog
 
-# Push to GCR
-docker push gcr.io/YOUR_PROJECT_ID/tv-review-web:latest
+# Create a Kubernetes service account
+kubectl create serviceaccount tv-review-sa
+
+# Annotate it with the GCP service account
+kubectl annotate serviceaccount tv-review-sa \
+    iam.gke.io/gcp-service-account=tv-review-app@YOUR_PROJECT_ID.iam.gserviceaccount.com
+
+# Grant the GCP service account permission to be used by the Kubernetes service account
+gcloud iam service-accounts add-iam-policy-binding \
+    tv-review-app@YOUR_PROJECT_ID.iam.gserviceaccount.com \
+    --role=roles/iam.workloadIdentityUser \
+    --member="serviceAccount:YOUR_PROJECT_ID.svc.id.goog[default/tv-review-sa]"
+
+# Grant the GCP service account Firestore access
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+    --member="serviceAccount:tv-review-app@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+    --role="roles/datastore.user"
+```
+
+### 4. Create a node pool with the correct service account
+
+The node pool needs the `tv-review-app` service account with the datastore scope:
+
+```bash
+gcloud container node-pools create tv-review-pool \
+    --cluster=tv-review \
+    --zone=europe-west2-a \
+    --machine-type=e2-medium \
+    --num-nodes=2 \
+    --service-account=tv-review-app@YOUR_PROJECT_ID.iam.gserviceaccount.com \
+    --scopes=cloud-platform,datastore
+```
+
+Delete the old default pool if it exists:
+
+```bash
+gcloud container node-pools delete default-pool \
+    --cluster=tv-review \
+    --zone=europe-west2-a
+```
+
+### 5. Build and push the Docker image
+
+Build the image and push it to Artifact Registry:
+
+```bash
+# Authenticate Docker with Artifact Registry
+gcloud auth configure-docker europe-west2-docker.pkg.dev
+
+# Build the image
+docker build -t europe-west2-docker.pkg.dev/YOUR_PROJECT_ID/tv-review/tv-review:v1 .
+
+# Push to Artifact Registry
+docker push europe-west2-docker.pkg.dev/YOUR_PROJECT_ID/tv-review/tv-review:v1
 ```
 
 Replace `YOUR_PROJECT_ID` with your actual GCP project ID in `k8s/deployment.yaml` before applying.
 
-### 4. Deploy to Kubernetes
+### 6. Create the image pull secret
+
+```bash
+kubectl create secret docker-registry regcred \
+    --docker-server=europe-west2-docker.pkg.dev \
+    --docker-username=oauth2accesstoken \
+    --docker-password=$(gcloud auth print-access-token)
+```
+
+### 7. Deploy to Kubernetes
 
 Apply the deployment and service manifests:
 
@@ -256,7 +321,7 @@ This creates:
 * A **Deployment** with 2 replicas of the Flask app
 * A **LoadBalancer Service** that exposes the app on port 80
 
-### 5. Enable autoscaling
+### 8. Enable autoscaling
 
 Apply the Horizontal Pod Autoscaler:
 
@@ -266,7 +331,7 @@ kubectl apply -f k8s/hpa.yaml
 
 This scales the app between 2 and 6 pods based on CPU usage (target: 70%).
 
-### 6. Verify the deployment
+### 9. Verify the deployment
 
 ```bash
 # Check pod status
@@ -279,7 +344,7 @@ kubectl get service tv-review-service
 kubectl get hpa --watch
 ```
 
-### 7. Test autoscaling with load
+### 10. Test autoscaling with load
 
 Run a load test to trigger scaling:
 
@@ -297,7 +362,7 @@ Watch the pods scale up:
 kubectl get pods --watch
 ```
 
-### 8. Set up HTTPS with Nginx Ingress
+### 11. Set up HTTPS with Nginx Ingress
 
 Install the Nginx Ingress Controller:
 
@@ -324,7 +389,7 @@ Apply the ingress resource:
 kubectl apply -f k8s/ingress.yaml
 ```
 
-### 9. Access the application
+### 12. Access the application
 
 Get the external IP from the ingress:
 
