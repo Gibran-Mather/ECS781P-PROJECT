@@ -28,21 +28,24 @@ This application is a television programme review platform. It allows users to s
   * **Database Protection:** The application checks ownership before allowing updates or deletions. Users can only edit or delete their own reviews; attempts to modify another user's review are blocked and return an error.
 
 ## Technology Stack
-* **Backend:** Python, Flask
+* **Backend:** Python, Flask, Gunicorn
 * **Database:** Google Cloud Firestore
 * **External API:** TVMaze API
+* **Containerisation:** Docker, Docker Compose
+* **Reverse Proxy:** Nginx (HTTPS termination)
 
 ## Prerequisites
 To run this project locally, you will need:
 * Python 3.9 or higher
 * `pip` (Python package manager)
-* Google Cloud SDK (for local Firestore credentials)
+* Docker and Docker Compose
+* Google Cloud Firestore service account key
 
 ## Local Setup and Installation
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.qmul.ac.uk/ec26943/ECS781P-PROJECT.git
+   git clone https://github.qmul.ac.uk/ec261116/ECS781P-PROJECT.git
    cd ECS781P-PROJECT
    ```
 
@@ -56,6 +59,94 @@ To run this project locally, you will need:
    python app.py
    ```
    The app will be available locally at `http://127.0.0.1:5000`.
+
+## Docker Deployment (Ubuntu 22.04 GCP VM)
+
+### 1. Install Docker and Docker Compose
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose
+sudo systemctl enable docker
+sudo systemctl start docker
+```
+
+### 2. Clone the repository
+
+```bash
+git clone https://github.qmul.ac.uk/ec261116/ECS781P-PROJECT.git
+cd ECS781P-PROJECT
+```
+
+### 3. Set up Firestore credentials
+
+Place your Google Cloud service account JSON key file in the project root as `service-account.json`. This file is gitignored and will not be committed.
+
+### 4. Create the environment file
+
+Create a `.env` file in the project root with your Firestore project ID:
+
+```
+GOOGLE_APPLICATION_CREDENTIALS=/app/service-account.json
+GOOGLE_CLOUD_PROJECT=your-gcp-project-id
+```
+
+### 5. Generate SSL certificates
+
+Run the certificate generation script to create a self-signed certificate for HTTPS:
+
+```bash
+chmod +x nginx/ssl/generate-certs.sh
+./nginx/ssl/generate-certs.sh
+```
+
+### 6. Build and start the containers
+
+```bash
+docker compose up -d --build
+```
+
+This starts two containers:
+* **web**: The Flask app served by Gunicorn on port 5000 (internal)
+* **proxy**: Nginx reverse proxy handling HTTPS on ports 80 and 443
+
+### 7. Open firewall rules
+
+Make sure ports 80 and 443 are open on your GCP VM:
+
+```bash
+# Via GCP Console: VPC network > Firewall rules
+# Or via gcloud CLI:
+gcloud compute firewall-rules create allow-http-https \
+    --allow=tcp:80,tcp:443 \
+    --target-tags=http-server
+```
+
+### 8. Access the application
+
+Open your browser and navigate to:
+
+```
+https://<your-vm-external-ip>
+```
+
+Since the certificate is self-signed, your browser will show a security warning. Click "Advanced" and proceed to the site.
+
+### Useful Docker commands
+
+```bash
+# View running containers
+docker compose ps
+
+# View logs
+docker compose logs -f
+
+# Stop all containers
+docker compose down
+
+# Rebuild after code changes
+docker compose up -d --build
+```
 
 ## Application Routes
 
